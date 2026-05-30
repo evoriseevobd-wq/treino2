@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Treino — Força & Shape</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #0a080f; }
+input:focus { outline: none; }
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: #0a080f; }
+::-webkit-scrollbar-thumb { background: #2a1f3d; }
+@keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+.fade-up { animation: fadeUp 0.3s ease forwards; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+
+const ytSearch = (q) => `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
+
+const C = {
+  bg: "#0a080f", bg2: "#0f0c18", bg3: "#161020", bg4: "#1a1428",
+  border: "#1e1630", border2: "#2a1f3d", text: "#e8e0f0", muted: "#5a4f72", dim: "#2a1f3d",
+};
+
+const EXEC_TIP = "Execução: desce devagar contando 3s — pausa de 1s no ponto mais difícil — sobe controlado. Não precisa ser rápido, precisa ser sentido.";
+const REST_TIP = "1 min de descanso entre séries. Se precisar de mais, tudo bem — o importante é continuar.";
+const PROGRESS_TIP = "Progressão semanal: quando conseguir fazer todas as reps com facilidade, adiciona 2 reps na semana seguinte. Simples assim.";
+
+const days = [
+  {
+    id: 1, label: "SEG", title: "Pernas + Glúteo", focus: "Pernas", color: "#FF6EB4",
+    duration: "~30 min",
+    warmup: [
+      { name: "Marcha no lugar", detail: "2 min — joelho sobe até a altura do quadril, braços balançam naturalmente", tip: "Não precisa ser rápido. O objetivo é só aquecer o corpo.", yt: ytSearch("marching in place warm up beginner") },
+      { name: "Círculo de quadril", detail: "1×10 cada lado — mãos na cintura, círculo amplo", tip: "Solta o quadril. Movimento lento e controlado.", yt: ytSearch("hip circle warm up mobility") },
+      { name: "Agachamento livre devagar", detail: "2×8 — sem pressa, só aquecendo o padrão", tip: "Pés na largura dos ombros. Desce como se fosse sentar numa cadeira atrás de você.", yt: ytSearch("bodyweight squat beginner tutorial form") },
+    ],
+    blocks: [
+      { name: "Agachamento livre", detail: "2 séries × 12 reps", tip: "Pés na largura dos ombros, ponta dos pés levemente para fora. Desce 3s, pausa, sobe. Joelhos acompanham a direção dos pés.", yt: ytSearch("bodyweight squat proper form beginner tutorial") },
+      { name: "Avanço alternado", detail: "2 séries × 8 cada lado", tip: "Passada longa para frente. Joelho traseiro quase toca o chão. Desce 3s. Volta e troca o lado.", yt: ytSearch("lunge beginner tutorial form alternating") },
+      { name: "Elevação de quadril no chão", detail: "2 séries × 15 reps — deitada de costas, joelhos dobrados", tip: "Empurra o calcanhar no chão e sobe o quadril. Segura 2s em cima apertando o glúteo com força.", yt: ytSearch("glute bridge beginner tutorial hip thrust floor") },
+      { name: "Agachamento sumô", detail: "2 séries × 12 reps — pés bem abertos, ponta dos pés para fora", tip: "Esse agachamento foca mais na parte interna da coxa e glúteo. Desce entre as pernas.", yt: ytSearch("sumo squat beginner tutorial inner thigh glute") },
+      { name: "Elevação de panturrilha em pé", detail: "2 séries × 15 reps — sobe na ponta do pé", tip: "Sobe devagar, segura 1s no topo, desce controlado. Pode segurar na parede para equilíbrio.", yt: ytSearch("calf raise standing beginner tutorial") },
+    ],
+    finisher: [
+      { name: "Corda", detail: "3×30s com 30s de descanso — ritmo dela, sem pressa", tip: "Não precisa ser rápido. O objetivo é o coração acelerar um pouco. Respira pelo nariz se conseguir.", yt: ytSearch("jump rope beginner tutorial rhythm") },
+      { name: "Alongamento quadríceps", detail: "2×30s cada lado — segura o pé atrás", tip: "Sem forçar. Só o peso da perna já alonga. Respira fundo.", yt: ytSearch("quadricep stretch standing beginner") },
+      { name: "Alongamento glúteo no chão", detail: "2×30s cada lado — joelho no peito", tip: "Deitada de costas, puxa o joelho suavemente em direção ao peito oposto.", yt: ytSearch("glute stretch lying down figure four beginner") },
+    ],
+  },
+  {
+    id: 2, label: "QUA", title: "Corpo Todo + Cardio Leve", focus: "Full Body", color: "#A78BFA",
+    duration: "~30 min",
+    warmup: [
+      { name: "Polichinelo leve", detail: "2 min — ritmo confortável", tip: "Só para aquecer. Se cansar muito rápido, faz mais devagar.", yt: ytSearch("jumping jacks beginner warm up slow") },
+      { name: "Rotação de ombro", detail: "1×10 cada direção — braço estendido, círculo amplo", tip: "Abre o ombro antes de fazer flexão. Importante para não machucar.", yt: ytSearch("shoulder rotation warm up mobility") },
+      { name: "Prancha no joelho", detail: "2×15s — corpo reto do joelho ao ombro", tip: "Não deixa o quadril subir nem afundar. Respira durante o hold.", yt: ytSearch("plank on knees beginner tutorial form") },
+    ],
+    blocks: [
+      { name: "Flexão no joelho", detail: "2 séries × máximo de reps — sem trapacear", tip: "Peito toca quase no chão. Desce 3s, pausa, sobe. Mesmo que sejam 3 reps, faz direito. Vai aumentando.", yt: ytSearch("knee push up beginner tutorial proper form") },
+      { name: "Agachamento livre", detail: "2 séries × 12 reps", tip: "Já fez na segunda. Vai ficando mais fácil. Desce 3s, pausa, sobe controlado.", yt: ytSearch("bodyweight squat beginner tutorial") },
+      { name: "Prancha no joelho", detail: "2 séries × 20s", tip: "Core firme, respira. Quando ficar fácil, vai para a prancha completa nos pés.", yt: ytSearch("plank on knees progression beginner") },
+      { name: "Elevação de quadril", detail: "2 séries × 15 reps", tip: "Igual na segunda. Dessa vez tenta apertar o glúteo por 3s no topo antes de descer.", yt: ytSearch("glute bridge hold tutorial") },
+      { name: "Superman no chão", detail: "2 séries × 10 reps — de bruços, levanta braços e pernas juntos", tip: "Segura 2s em cima. Trabalha lombar e costas que são essenciais para postura.", yt: ytSearch("superman exercise beginner back lower tutorial") },
+    ],
+    finisher: [
+      { name: "Shadowboxing com as luvas", detail: "3×40s — jab, direto, move os pés", tip: "Não precisa ser técnico. Só se movimenta, bate no ar, muda de lado. É cardio disfarçado de diversão.", yt: ytSearch("shadowboxing beginner tutorial basic punches footwork") },
+      { name: "Corda", detail: "2×30s com 30s descanso", tip: "Segundo dia com a corda. Vai ficando mais natural.", yt: ytSearch("jump rope beginner tutorial") },
+      { name: "Alongamento geral", detail: "2 min — o que o corpo pedir", tip: "Pescoço, ombro, costas, perna. Sem pressa. Esse é o momento de relaxar.", yt: ytSearch("full body cool down stretch beginner 2 minutes") },
+    ],
+  },
+  {
+    id: 3, label: "SEX", title: "Pernas + Queima Final", focus: "Pernas + Cardio", color: "#34D399",
+    duration: "~30 min",
+    warmup: [
+      { name: "Marcha com joelho alto", detail: "2 min — joelho sobe até a altura do quadril com força", tip: "Um pouco mais intenso que a marcha da segunda. O corpo já está mais acordado.", yt: ytSearch("high knee march warm up beginner") },
+      { name: "Círculo de tornozelo", detail: "1×10 cada direção cada pé — senta e gira o tornozelo", tip: "Protege o tornozelo antes de trabalhar a perna. Não pula essa.", yt: ytSearch("ankle circles warm up mobility") },
+      { name: "Agachamento livre", detail: "2×8 — aquecimento do padrão", tip: "Já conhece. Faz com atenção na forma.", yt: ytSearch("bodyweight squat warm up form") },
+    ],
+    blocks: [
+      { name: "Agachamento com pausa embaixo", detail: "2 séries × 10 reps — segura 3s embaixo", tip: "Esse é mais difícil que o normal porque a pausa embaixo elimina o impulso. Vai sentir a queima.", yt: ytSearch("squat pause at bottom beginner tutorial") },
+      { name: "Avanço estático", detail: "2 séries × 10 cada lado — não volta, fica na posição e sobe e desce", tip: "Mais difícil que o avanço normal. Um lado de cada vez. Desce 3s, sobe controlado.", yt: ytSearch("static lunge tutorial beginner stationary") },
+      { name: "Elevação de quadril com pausa", detail: "2 séries × 15 reps — segura 2s no topo", tip: "Pausa no topo com glúteo apertado. Essa pausa é onde mora o resultado.", yt: ytSearch("glute bridge pause hold tutorial") },
+      { name: "Agachamento sumô com pausa", detail: "2 séries × 10 reps — segura 2s embaixo", tip: "Pausa embaixo é desconfortável mas é o que vai mudar a forma da perna.", yt: ytSearch("sumo squat pause beginner tutorial") },
+      { name: "Prancha no joelho", detail: "2 séries × 25s — mais 5s que na quarta", tip: "Progressão da quarta. Todo treino um pouquinho mais. É assim que o corpo muda.", yt: ytSearch("plank knee progression beginner") },
+    ],
+    finisher: [
+      { name: "Corda", detail: "4×30s com 20s descanso — mais intenso que segunda", tip: "Sexta é o dia mais pesado da semana. A corda aqui é para realmente queimar. Vai fundo.", yt: ytSearch("jump rope interval beginner cardio") },
+      { name: "Shadowboxing livre", detail: "1×1 min — sem parar, se movimenta", tip: "Último minuto da semana. Dá tudo. Depois disso descansa dois dias.", yt: ytSearch("shadowboxing 1 minute beginner cardio") },
+      { name: "Alongamento completo", detail: "2 min — perna, quadril, costas, ombro", tip: "Fim de semana de treino. O corpo merece esse cuidado. Não pula.", yt: ytSearch("full body stretch cool down beginner friday") },
+    ],
+  },
+];
+
+function TipBox({ text, color }) {
+  return (
+    <div style={{ marginTop: 8, padding: "8px 10px", background: color + "0d", border: `1px solid ${color}33`, borderLeft: `3px solid ${color}`, fontSize: 11, color: "#aaa", lineHeight: 1.6 }}>
+      💡 {text}
+    </div>
+  );
+}
+
+function InfoBox({ color, children }) {
+  return (
+    <div style={{ padding: "10px 14px", background: color + "0a", border: `1px solid ${color}25`, borderLeft: `3px solid ${color}`, fontSize: 11, color: "#888", lineHeight: 1.7, marginBottom: 10 }}>
+      {children}
+    </div>
+  );
+}
+
+function ExerciseItem({ item, checked, onToggle, color, keyId, onRemove }) {
+  const isDone = checked[keyId];
+  return (
+    <div style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "13px 0", borderBottom: `1px solid ${C.bg3}`, opacity: isDone ? 0.35 : 1, transition: "opacity 0.2s" }}>
+      <button onClick={() => onToggle(keyId)} style={{ width: 20, height: 20, border: `1px solid ${isDone ? color : C.dim}`, background: isDone ? color : "transparent", cursor: "pointer", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", marginTop: 2 }}>
+        {isDone && <span style={{ fontSize: 11, color: "#000", fontWeight: 900 }}>✓</span>}
+      </button>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 13, fontWeight: 700, color: isDone ? C.muted : "#eee", marginBottom: 2 }}>{item.name}</div>
+        <div style={{ fontSize: 11, color: C.muted, lineHeight: 1.5 }}>{item.detail}</div>
+        {item.tip && <TipBox text={item.tip} color={color} />}
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 4, flexShrink: 0 }}>
+        <a href={item.yt} target="_blank" rel="noopener noreferrer" style={{ padding: "5px 8px", background: C.bg2, border: `1px solid ${C.border}`, color: C.muted, fontSize: 10, textDecoration: "none", display: "flex", alignItems: "center", gap: 4, fontFamily: "'Courier New', monospace" }}>▶ VER</a>
+        {onRemove && <button onClick={onRemove} style={{ padding: "5px 7px", background: "none", border: `1px solid ${C.border}`, color: C.dim, fontSize: 12, cursor: "pointer", fontFamily: "'Courier New', monospace" }}>✕</button>}
+      </div>
+    </div>
+  );
+}
+
+function Section({ title, color, open, onToggle, children, count }) {
+  return (
+    <div style={{ marginBottom: 8, border: `1px solid ${open ? color + "55" : C.border}`, transition: "border-color 0.2s" }}>
+      <button onClick={onToggle} style={{ width: "100%", padding: "13px 14px", background: open ? C.bg2 : C.bg, border: "none", display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div style={{ width: 5, height: 5, borderRadius: "50%", background: open ? color : C.dim }} />
+          <span style={{ fontSize: 10, letterSpacing: "3px", color: open ? "#ddd" : C.muted, textTransform: "uppercase", fontFamily: "'Courier New', monospace" }}>{title}</span>
+          {count !== undefined && <span style={{ fontSize: 9, color: C.dim }}>{count}×</span>}
+        </div>
+        <span style={{ color: open ? color : C.dim, fontSize: 16, display: "inline-block", transform: open ? "rotate(45deg)" : "rotate(0)", transition: "transform 0.2s" }}>+</span>
+      </button>
+      {open && <div style={{ padding: "0 14px 14px" }}>{children}</div>}
+    </div>
+  );
+}
+
+function AddExercise({ color, onAdd, onCancel }) {
+  const [name, setName] = React.useState("");
+  const [detail, setDetail] = React.useState("");
+  const [tip, setTip] = React.useState("");
+  return (
+    <div style={{ marginTop: 12, padding: 12, background: C.bg2, border: `1px solid ${color}33` }}>
+      <div style={{ fontSize: 10, letterSpacing: "3px", color, marginBottom: 10, fontFamily: "'Courier New', monospace" }}>+ NOVO EXERCÍCIO</div>
+      <input placeholder="Nome do exercício" value={name} onChange={e => setName(e.target.value)}
+        style={{ width: "100%", padding: 8, background: C.bg, border: `1px solid ${C.border}`, color: "#ddd", fontSize: 12, fontFamily: "'Courier New', monospace", marginBottom: 6 }} />
+      <input placeholder="Séries / reps / tempo" value={detail} onChange={e => setDetail(e.target.value)}
+        style={{ width: "100%", padding: 8, background: C.bg, border: `1px solid ${C.border}`, color: "#ddd", fontSize: 12, fontFamily: "'Courier New', monospace", marginBottom: 6 }} />
+      <input placeholder="Dica de execução (opcional)" value={tip} onChange={e => setTip(e.target.value)}
+        style={{ width: "100%", padding: 8, background: C.bg, border: `1px solid ${C.border}`, color: "#ddd", fontSize: 12, fontFamily: "'Courier New', monospace", marginBottom: 10 }} />
+      <div style={{ display: "flex", gap: 8 }}>
+        <button onClick={() => { if (name.trim()) onAdd(name.trim(), detail.trim(), tip.trim()); }} style={{ flex: 1, padding: 8, background: color, border: "none", color: "#000", fontSize: 11, letterSpacing: "2px", cursor: "pointer", fontWeight: 700, fontFamily: "'Courier New', monospace" }}>ADICIONAR</button>
+        <button onClick={onCancel} style={{ padding: "8px 12px", background: "none", border: `1px solid ${C.border}`, color: C.muted, fontSize: 11, cursor: "pointer", fontFamily: "'Courier New', monospace" }}>CANCELAR</button>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [activeDay, setActiveDay] = useState(0);
+  const [openSection, setOpenSection] = useState(null);
+  const [checked, setChecked] = useState({});
+  const [customDays, setCustomDays] = useState(days.map(d => ({ ...d })));
+  const [adding, setAdding] = useState(null);
+
+  const day = customDays[activeDay];
+  const color = day.color;
+
+  const allKeys = [
+    ...day.blocks.map((_, i) => `${activeDay}-main-${i}`),
+    ...day.finisher.map((_, i) => `${activeDay}-fin-${i}`),
+  ];
+  const done = allKeys.filter(k => checked[k]).length;
+  const pct = allKeys.length ? Math.round((done / allKeys.length) * 100) : 0;
+
+  const toggleCheck = (key) => setChecked(p => ({ ...p, [key]: !p[key] }));
+
+  const removeExercise = (section, idx) => {
+    setCustomDays(prev => prev.map((d, di) => {
+      if (di !== activeDay) return d;
+      if (section === "main") return { ...d, blocks: d.blocks.filter((_, i) => i !== idx) };
+      return { ...d, finisher: d.finisher.filter((_, i) => i !== idx) };
+    }));
+  };
+
+  const addExercise = (section, name, detail, tip) => {
+    setCustomDays(prev => prev.map((d, di) => {
+      if (di !== activeDay) return d;
+      const newItem = { name, detail, tip, yt: ytSearch(name + " tutorial beginner") };
+      if (section === "main") return { ...d, blocks: [...d.blocks, newItem] };
+      return { ...d, finisher: [...d.finisher, newItem] };
+    }));
+    setAdding(null);
+  };
+
+  return (
+    <div style={{ minHeight: "100vh", background: C.bg, color: C.text, fontFamily: "'Courier New', monospace", maxWidth: 520, margin: "0 auto" }}>
+
+      {/* HEADER */}
+      <div style={{ padding: "20px 20px 12px", borderBottom: `1px solid ${C.bg3}`, background: C.bg, position: "sticky", top: 0, zIndex: 20 }}>
+        <div style={{ fontSize: 9, letterSpacing: "4px", color: C.dim, marginBottom: 4 }}>3 DIAS • PERNAS • FORÇA • SHAPE</div>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 900, letterSpacing: "-1px", color: "#fff" }}>
+            FORÇA <span style={{ color }}>& SHAPE</span>
+          </h1>
+          <span style={{ fontSize: 11, color: pct === 100 ? color : C.muted, letterSpacing: "2px" }}>{done}/{allKeys.length}</span>
+        </div>
+        <div style={{ marginTop: 10, height: 2, background: C.bg3, borderRadius: 2, overflow: "hidden" }}>
+          <div style={{ height: "100%", width: `${pct}%`, background: color, transition: "width .4s ease" }} />
+        </div>
+      </div>
+
+      {/* DAY SELECTOR */}
+      <div style={{ display: "flex", gap: 6, padding: "14px 20px", borderBottom: `1px solid ${C.bg3}`, overflowX: "auto" }}>
+        {customDays.map((d, i) => (
+          <button key={i} onClick={() => { setActiveDay(i); setOpenSection(null); setAdding(null); }} style={{
+            flex: "0 0 auto", padding: "7px 16px",
+            background: activeDay === i ? d.color : C.bg2,
+            border: `1px solid ${activeDay === i ? d.color : C.border}`,
+            color: activeDay === i ? "#000" : C.muted,
+            fontSize: 11, letterSpacing: "2px", fontWeight: 700, cursor: "pointer", fontFamily: "'Courier New', monospace",
+          }}>{d.label}</button>
+        ))}
+        {["TER", "QUI", "SAB", "DOM"].map(r => (
+          <div key={r} style={{ flex: "0 0 auto", padding: "7px 12px", border: `1px solid ${C.bg3}`, color: C.dim, fontSize: 11, letterSpacing: "2px" }}>{r} 💤</div>
+        ))}
+      </div>
+
+      {/* DAY HEADER */}
+      <div style={{ padding: "16px 20px 10px", borderBottom: `1px solid ${C.bg3}` }}>
+        <div style={{ fontSize: 10, letterSpacing: "4px", color, marginBottom: 4 }}>DIA {day.id} — {day.focus} — {day.duration}</div>
+        <div style={{ fontSize: 22, fontWeight: 900, color: "#fff", letterSpacing: "-0.5px", marginBottom: 10 }}>{day.title}</div>
+        <InfoBox color={color}>{EXEC_TIP}</InfoBox>
+        <InfoBox color={C.muted}>{REST_TIP}</InfoBox>
+        <InfoBox color="#34D399">{PROGRESS_TIP}</InfoBox>
+      </div>
+
+      <div style={{ padding: "10px 20px 16px" }}>
+
+        {/* AQUECIMENTO */}
+        <Section title="Aquecimento" color={color} open={openSection === "warmup"} onToggle={() => setOpenSection(openSection === "warmup" ? null : "warmup")} count={day.warmup.length}>
+          {day.warmup.map((item, i) => (
+            <ExerciseItem key={i} item={item} checked={checked} onToggle={toggleCheck} color={color} keyId={`${activeDay}-warm-${i}`} />
+          ))}
+        </Section>
+
+        {/* BLOCO PRINCIPAL */}
+        <Section title="Bloco Principal" color={color} open={openSection === "main"} onToggle={() => setOpenSection(openSection === "main" ? null : "main")} count={day.blocks.length}>
+          <div style={{ fontSize: 10, color: C.muted, letterSpacing: 1, marginBottom: 8, padding: "6px 0", borderBottom: `1px solid ${C.bg3}` }}>
+            2 SÉRIES CADA — 1 MIN DESCANSO ENTRE SÉRIES
+          </div>
+          {day.blocks.map((item, i) => (
+            <ExerciseItem key={i} item={item} checked={checked} onToggle={toggleCheck} color={color} keyId={`${activeDay}-main-${i}`} onRemove={() => removeExercise("main", i)} />
+          ))}
+          {adding === "main"
+            ? <AddExercise color={color} onAdd={(n, d, t) => addExercise("main", n, d, t)} onCancel={() => setAdding(null)} />
+            : <button onClick={() => setAdding("main")} style={{ marginTop: 10, width: "100%", padding: 8, background: "none", border: `1px dashed ${C.border}`, color: C.dim, fontSize: 10, letterSpacing: "3px", cursor: "pointer", fontFamily: "'Courier New', monospace" }}>+ ADICIONAR EXERCÍCIO</button>
+          }
+        </Section>
+
+        {/* FINALIZAÇÃO */}
+        <Section title="Cardio + Finalização" color={color} open={openSection === "fin"} onToggle={() => setOpenSection(openSection === "fin" ? null : "fin")} count={day.finisher.length}>
+          <div style={{ fontSize: 10, color: C.muted, letterSpacing: 1, marginBottom: 8, padding: "6px 0", borderBottom: `1px solid ${C.bg3}` }}>
+            QUEIMA FINAL + ALONGAMENTO
+          </div>
+          {day.finisher.map((item, i) => (
+            <ExerciseItem key={i} item={item} checked={checked} onToggle={toggleCheck} color={color} keyId={`${activeDay}-fin-${i}`} onRemove={() => removeExercise("fin", i)} />
+          ))}
+          {adding === "fin"
+            ? <AddExercise color={color} onAdd={(n, d, t) => addExercise("fin", n, d, t)} onCancel={() => setAdding(null)} />
+            : <button onClick={() => setAdding("fin")} style={{ marginTop: 10, width: "100%", padding: 8, background: "none", border: `1px dashed ${C.border}`, color: C.dim, fontSize: 10, letterSpacing: "3px", cursor: "pointer", fontFamily: "'Courier New', monospace" }}>+ ADICIONAR EXERCÍCIO</button>
+          }
+        </Section>
+
+        {/* DONE */}
+        {pct === 100 && (
+          <div style={{ marginTop: 16, padding: 16, background: C.bg2, border: `1px solid ${color}`, textAlign: "center" }}>
+            <div style={{ fontSize: 10, letterSpacing: "4px", color, marginBottom: 4 }}>TREINO CONCLUÍDO ✓</div>
+            <div style={{ fontSize: 12, color: C.muted }}>Mais um dia. O corpo tá mudando.</div>
+          </div>
+        )}
+
+        {/* DESCANSO */}
+        <div style={{ marginTop: 16, padding: "12px 14px", background: C.bg2, border: `1px solid ${C.bg3}`, borderLeft: `3px solid ${C.dim}` }}>
+          <div style={{ fontSize: 10, letterSpacing: "3px", color: C.dim, marginBottom: 6 }}>TER • QUI • SAB • DOM — DESCANSO</div>
+          <div style={{ fontSize: 12, color: C.muted, lineHeight: 1.7 }}>Caminhada leve, boxe básico ou só descanso mesmo. O corpo cresce no descanso, não no treino.</div>
+        </div>
+
+        {/* DICA DA SEMANA */}
+        <div style={{ marginTop: 10, padding: "12px 14px", background: color + "08", border: `1px solid ${color}20`, borderLeft: `3px solid ${color}` }}>
+          <div style={{ fontSize: 10, letterSpacing: "3px", color, marginBottom: 6 }}>LEMBRA DISSO</div>
+          <div style={{ fontSize: 12, color: "#888", lineHeight: 1.7 }}>No início dói, cansa e parece impossível. Isso é normal. O desconforto é o sinal de que está funcionando. Toda semana vai ficar um pouco mais fácil — e é aí que você aumenta.</div>
+        </div>
+
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
